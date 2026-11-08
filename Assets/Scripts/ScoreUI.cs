@@ -1,13 +1,39 @@
 using UnityEngine;
-using TMPro;
+using TMPro; // Przywrócona prawidłowo biblioteka tekstowa
+using Unity.Netcode; // Dodana obsługa sieci
 
 public class ScoreUI : MonoBehaviour
 {
-    public PlayerScore playerScore;
+    // Usunąłem publiczną referencję do playerScore, bo skrypt sam go teraz znajdzie
     public TMP_Text scoreText;
+
+    // Zakładam, że punkty są (lub będą) w PlayerMovement. 
+    // Jeśli są w innym skrypcie na postaci, podmień PlayerMovement na nazwę tamtego skryptu.
+    private PlayerMovement localPlayer;
 
     void Update()
     {
-        scoreText.text = "Player 1: " + playerScore.score;
+        // 1. Oczekiwanie na dołączenie do sieci - szukanie lokalnego gracza
+        if (localPlayer == null)
+        {
+            PlayerMovement[] players = FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None);
+
+            foreach (PlayerMovement p in players)
+            {
+                // IsOwner sprawdza, czy ta konkretna postać należy do naszego komputera/telefonu
+                if (p.IsOwner)
+                {
+                    localPlayer = p;
+                    break;
+                }
+            }
+
+            // Przerywamy, jeśli nasz gracz jeszcze się nie pojawił
+            if (localPlayer == null) return;
+        }
+
+        // 2. Jeśli postać istnieje, aktualizuj wynik
+        // UWAGA: PlayerMovement musi posiadać publiczną zmienną np. "public int score = 0;"
+        scoreText.text = "Player 1: " + localPlayer.score;
     }
 }

@@ -1,60 +1,42 @@
+using Unity.Netcode;
 using UnityEngine;
 
-public class EnemySpawner : MonoBehaviour
+public class EnemySpawner : NetworkBehaviour
 {
-    public GameObject[] enemyPrefabs;
-    public Transform player;
+    public GameObject enemyPrefab;
     public float spawnInterval = 3f;
-    public float minimumSpawnInterval = 0.8f;
-    public float difficultyIncrease = 0.05f;
+    private float timer;
 
-    void Start()
+    void Update()
     {
-        InvokeRepeating(nameof(SpawnEnemy), 1f, spawnInterval);
-        InvokeRepeating(nameof(IncreaseDifficulty), 10f, 10f);
+        // ZASADA HOSTA:
+        // Jeśli nie jesteśmy Hostem/Serwerem, nic nie spawnujemy!
+        if (!IsServer) return;
+
+        timer += Time.deltaTime;
+
+        if (timer >= spawnInterval)
+        {
+            timer = 0f;
+            SpawnEnemy();
+        }
     }
 
     void SpawnEnemy()
     {
-        Vector2 spawnPosition = new Vector2(
-            Random.Range(-8f, 8f),
-            Random.Range(-4f, 4f)
-        );
+        if (enemyPrefab == null) return;
 
-        int randomIndex = Random.Range(0, enemyPrefabs.Length);
+        // Losowa pozycja wokół mapy
+        Vector3 spawnPos = new Vector3(Random.Range(-8f, 8f), Random.Range(-4f, 4f), 0f);
 
-        GameObject enemy = Instantiate(
-            enemyPrefabs[randomIndex],
-            spawnPosition,
-            Quaternion.identity
-        );
+        // 1. Host tworzy obiekt u siebie na scenie:
+        GameObject enemy = Instantiate(enemyPrefab, spawnPos, Quaternion.identity);
 
-        EnemyMovement movement = enemy.GetComponent<EnemyMovement>();
-
-        if (movement != null)
-            movement.target = player;
-
-        ShootingEnemyMovement shootingMovement =
-            enemy.GetComponent<ShootingEnemyMovement>();
-
-        if (shootingMovement != null)
-            shootingMovement.target = player;
-
-        ShootingEnemyAttack shootingAttack =
-            enemy.GetComponent<ShootingEnemyAttack>();
-
-        if (shootingAttack != null)
-            shootingAttack.target = player;
-    }
-
-    void IncreaseDifficulty()
-    {
-        spawnInterval = Mathf.Max(
-            minimumSpawnInterval,
-            spawnInterval - difficultyIncrease
-        );
-
-        CancelInvoke(nameof(SpawnEnemy));
-        InvokeRepeating(nameof(SpawnEnemy), 0f, spawnInterval);
+        // 2. Netcode automatycznie klonuje tego potwora na telefon Clienta:
+        NetworkObject netObj = enemy.GetComponent<NetworkObject>();
+        if (netObj != null)
+        {
+            netObj.Spawn();
+        }
     }
 }
