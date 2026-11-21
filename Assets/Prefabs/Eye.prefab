@@ -13,8 +13,10 @@ GameObject:
   - component: {fileID: 9172640645748645954}
   - component: {fileID: 1706558555291336532}
   - component: {fileID: 9061527877423875602}
+  - component: {fileID: 6283548345778430887}
   - component: {fileID: 5811887321176546406}
   - component: {fileID: 4147548733870533142}
+  - component: {fileID: -9149543781054228852}
   m_Layer: 0
   m_Name: Eye
   m_TagString: Untagged
@@ -173,6 +175,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 3
   currentHealth: 0
+  points: 1
+--- !u!114 &6283548345778430887
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1774419173358762653}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1567795644
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &5811887321176546406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -185,6 +215,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f708f4bef5058a24d9b66a08e6a84d2c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyMovement
+  ShowTopMostFoldoutHeaderGroup: 1
   moveSpeed: 2
   target: {fileID: 0}
 --- !u!114 &4147548733870533142
@@ -199,4 +230,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be80a7a443cac274898af38d122567a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyMeleeAttack
-  damage: 10
+  ShowTopMostFoldoutHeaderGroup: 1
+  damage: 1
+--- !u!114 &-9149543781054228852
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1774419173358762653}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1579b703612ad1b439ea8c6a868dd8a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShootingEnemyAttack
+  ShowTopMostFoldoutHeaderGroup: 1
+  bulletPrefab: {fileID: 7650736463166090070, guid: 4e60a093d3dba21409b973de658c677f, type: 3}
+  firePoint: {fileID: 0}
+  target: {fileID: 0}
+  attackInterval: 2
+  bulletSpeed: 5
+  shootRange: 12

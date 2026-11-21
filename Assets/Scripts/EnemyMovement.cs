@@ -1,19 +1,66 @@
+using Unity.Netcode;
 using UnityEngine;
 
-public class EnemyMovement : MonoBehaviour
+public class EnemyMovement : NetworkBehaviour
 {
     public float moveSpeed = 2f;
     public Transform target;
 
-    void Update()
+    private Rigidbody2D rb;
+
+    private void Awake()
     {
-        if (target != null)
+        rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
         {
-            transform.position = Vector2.MoveTowards(
-                transform.position,
-                target.position,
-                moveSpeed * Time.deltaTime
-            );
+            rb.gravityScale = 0f;
         }
+    }
+
+    private void FixedUpdate()
+    {
+        // W sieci ruchem przeciwników zarządza wyłącznie Host/Serwer
+        if (IsSpawned && !IsServer) return;
+
+        FindClosestPlayer();
+
+        if (target == null)
+        {
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+            return;
+        }
+
+        Vector2 direction = ((Vector2)target.position - (Vector2)transform.position).normalized;
+
+        if (rb != null)
+        {
+            rb.linearVelocity = direction * moveSpeed;
+        }
+        else
+        {
+            transform.position += (Vector3)(direction * moveSpeed * Time.fixedDeltaTime);
+        }
+    }
+
+    private void FindClosestPlayer()
+    {
+        PlayerMovement[] players = FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None);
+
+        Transform closest = null;
+        float minDistance = Mathf.Infinity;
+
+        foreach (PlayerMovement player in players)
+        {
+            if (player == null) continue;
+
+            float dist = Vector2.Distance(transform.position, player.transform.position);
+            if (dist < minDistance)
+            {
+                minDistance = dist;
+                closest = player.transform;
+            }
+        }
+
+        target = closest;
     }
 }

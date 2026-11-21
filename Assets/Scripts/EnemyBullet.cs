@@ -1,26 +1,37 @@
+using Unity.Netcode;
 using UnityEngine;
 
-public class EnemyBullet : MonoBehaviour
+public class EnemyBullet : NetworkBehaviour
 {
-    public int damage = 10;
+    public int damage = 1;
+    public float lifeTime = 3f;
 
-    void Start()
+    public override void OnNetworkSpawn()
     {
-        Destroy(gameObject, 3f);
+        if (IsServer)
+        {
+            Invoke(nameof(DespawnBullet), lifeTime);
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        Health player = collision.GetComponent<Health>();
+        if (IsSpawned && !IsServer) return;
 
+        // Przeciwnicy mają EnemyHealth, a gracze Health – pocisk trafi tylko gracza
+        Health player = collision.GetComponent<Health>();
         if (player != null)
         {
-            player.currentHealth -= damage;
+            player.TakeDamage(damage);
+            DespawnBullet();
+        }
+    }
 
-            if (player.currentHealth < 0)
-                player.currentHealth = 0;
-
-            Destroy(gameObject);
+    private void DespawnBullet()
+    {
+        if (IsServer && IsSpawned)
+        {
+            NetworkObject.Despawn();
         }
     }
 }

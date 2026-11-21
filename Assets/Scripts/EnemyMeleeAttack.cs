@@ -1,19 +1,18 @@
+using Unity.Netcode;
 using UnityEngine;
 
-public class EnemyMeleeAttack : MonoBehaviour
+public class EnemyMeleeAttack : NetworkBehaviour
 {
-    public int damage = 10;
+    public int damage = 1;
 
-    private void OnCollisionEnter2D(Collision2D collision)
+    private void OnCollisionStay2D(Collision2D collision)
     {
-        Health player = collision.gameObject.GetComponent<Health>();
+        if (IsSpawned && !IsServer) return;
 
+        Health player = collision.gameObject.GetComponent<Health>();
         if (player != null)
         {
-            player.currentHealth -= damage;
-
-            if (player.currentHealth < 0)
-                player.currentHealth = 0;
+            player.TakeDamage(damage);
         }
     }
 }
