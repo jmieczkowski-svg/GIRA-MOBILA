@@ -15,6 +15,14 @@ public class Health : NetworkBehaviour
     private float lastDamageTime = -10f;
     private bool isDead = false;
 
+    private void Start()
+    {
+        if (!IsSpawned)
+        {
+            currentHealth.Value = maxHealth;
+        }
+    }
+
     public override void OnNetworkSpawn()
     {
         if (IsServer)
@@ -41,6 +49,10 @@ public class Health : NetworkBehaviour
         lastDamageTime = Time.time;
 
         currentHealth.Value = Mathf.Max(0, currentHealth.Value - damage);
+        if (!IsSpawned && currentHealth.Value <= 0)
+        {
+            HandleGameOver();
+        }
     }
 
     private void OnHealthChanged(int oldHealth, int newHealth)
@@ -64,8 +76,15 @@ public class Health : NetworkBehaviour
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         if (rb != null) rb.linearVelocity = Vector2.zero;
 
+        if (!IsSpawned)
+        {
+            GameUIFlow offlineUi = FindFirstObjectByType<GameUIFlow>();
+            if (offlineUi != null) offlineUi.ShowResultsScreen();
+            return;
+        }
+
         // Pokaż panel Game Over tylko temu graczowi, który zginął
-        if (IsOwner || !IsSpawned)
+        if (IsOwner)
         {
             Debug.Log("GAME OVER!");
             Canvas canvas = FindFirstObjectByType<Canvas>();

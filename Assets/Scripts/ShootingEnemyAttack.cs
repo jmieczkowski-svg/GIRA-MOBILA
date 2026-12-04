@@ -14,8 +14,9 @@ public class ShootingEnemyAttack : NetworkBehaviour
 
     void Update()
     {
-        // W sieci strzela wyłącznie Host/Serwer
-        if (IsSpawned && !IsServer) return;
+        bool networkSessionActive = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening;
+        // W sieci strzela wyłącznie Host/Serwer; w trybie offline przeciwnik działa lokalnie.
+        if (networkSessionActive && IsSpawned && !IsServer) return;
         if (bulletPrefab == null) return;
 
         FindClosestPlayer();
@@ -49,7 +50,8 @@ public class ShootingEnemyAttack : NetworkBehaviour
 
         // Wysłanie pocisku przez sieć do wszystkich graczy
         NetworkObject netObj = bullet.GetComponent<NetworkObject>();
-        if (netObj != null)
+        bool networkSessionActive = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening;
+        if (networkSessionActive && netObj != null)
         {
             netObj.Spawn();
         }

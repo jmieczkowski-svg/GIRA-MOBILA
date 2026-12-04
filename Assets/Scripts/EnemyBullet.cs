@@ -6,6 +6,11 @@ public class EnemyBullet : NetworkBehaviour
     public int damage = 1;
     public float lifeTime = 3f;
 
+    private void Start()
+    {
+        if (!IsSpawned) Destroy(gameObject, lifeTime);
+    }
+
     public override void OnNetworkSpawn()
     {
         if (IsServer)
@@ -32,6 +37,10 @@ public class EnemyBullet : NetworkBehaviour
         if (IsServer && IsSpawned)
         {
             NetworkObject.Despawn();
+        }
+        else if (!IsSpawned)
+        {
+            Destroy(gameObject);
         }
     }
 }

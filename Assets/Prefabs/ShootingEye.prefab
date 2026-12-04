@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 4002736396981200725}
   - component: {fileID: 928975778761783749}
   - component: {fileID: 2397505575880194930}
+  - component: {fileID: 5554747723956198186}
   m_Layer: 0
   m_Name: ShootingEye
   m_TagString: Untagged
@@ -118,7 +119,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 8b0f7e18ed810814092ed4f1815e2d73, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -201,7 +202,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 175421218c8255f4c973b4818faf5e5b, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 5
   currentHealth: 0
@@ -216,7 +217,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 188ac5ebc2d712241ab395c686f4f008, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ShootingEnemyMovement
   target: {fileID: 0}
   moveSpeed: 1.5
@@ -231,10 +232,34 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1579b703612ad1b439ea8c6a868dd8a2, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ShootingEnemyAttack
+  ShowTopMostFoldoutHeaderGroup: 1
   bulletPrefab: {fileID: 7650736463166090070, guid: 4e60a093d3dba21409b973de658c677f, type: 3}
   firePoint: {fileID: 8280619889821273646}
   target: {fileID: 0}
   attackInterval: 2
   bulletSpeed: 5
+  shootRange: 12
+--- !u!95 &5554747723956198186
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5576171674088185726}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 46d5933b1858b87498cf994bfd99d411, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
