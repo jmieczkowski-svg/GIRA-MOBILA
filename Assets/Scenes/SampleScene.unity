@@ -797,9 +797,10 @@ MonoBehaviour:
   - {fileID: 100100000, guid: 2ab5b4b6ea42cd14988514f8fcc03575, type: 3}
   chunkSize: {x: 20, y: 11}
   chunkRadius: 1
-  minimumPropsPerChunk: 2
-  maximumPropsPerChunk: 4
+  minimumPropsPerChunk: 4
+  maximumPropsPerChunk: 6
   playerSafeRadius: 3
+  minimumPropSpacing: 3
   worldSeed: 27491
 --- !u!4 &498617597
 Transform:
@@ -897,7 +898,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_BackGroundColor: {r: 0.19215687, g: 0.16862746, b: 0.23137255, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -1951,7 +1952,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
   ShowTopMostFoldoutHeaderGroup: 1
   enemyPrefab: {fileID: 1774419173358762653, guid: 1d9909d4f99318545939e73c59d765a8, type: 3}
-  spawnInterval: 3
+  enemyPrefabs:
+  - {fileID: 8109072885252505228, guid: bfa40e51e7e3b3048b543988317a83a9, type: 3}
+  - {fileID: 1774419173358762653, guid: 1d9909d4f99318545939e73c59d765a8, type: 3}
+  - {fileID: 5576171674088185726, guid: ed5a9f8ffd2c9884181a1af1595f1305, type: 3}
+  - {fileID: 8109072885252505228, guid: 4fd0a6c8c325461e86d857903ad064b1, type: 3}
+  spawnInterval: 4.2
+  minimumSpawnInterval: 3
+  difficultyIncrease: 0.08
+  difficultyEverySeconds: 15
+  maximumAliveEnemies: 12
+  twoPlayerSpawnIntervalMultiplier: 0.55
+  twoPlayerEnemyCapMultiplier: 2
+  minimumSpawnDistance: 9
+  maximumSpawnDistance: 12
 --- !u!4 &1179540345
 Transform:
   m_ObjectHideFlags: 0
@@ -2933,7 +2947,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::GameUIFlow
   pixelFont: {fileID: 11400000, guid: 640e36a6a01e9d245861a8b31e12b54e, type: 2}
-  playerPrefab: {fileID: 1794264995169739412, guid: bfa40e51e7e3b3048b543988317a83a9, type: 3}
+  playerPrefab: {fileID: 1794264995169739412, guid: cd5a2eb667fb45643aaab92d1950cb23, type: 3}
 --- !u!1001 &1982757582
 PrefabInstance:
   m_ObjectHideFlags: 0

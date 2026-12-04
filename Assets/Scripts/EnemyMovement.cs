@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class EnemyMovement : NetworkBehaviour
 {
-    public float moveSpeed = 2f;
+    [Min(0.1f)] public float moveSpeed = 2f;
     public Transform target;
 
     private Rigidbody2D rb;
@@ -11,19 +11,18 @@ public class EnemyMovement : NetworkBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-        if (rb != null)
-        {
-            rb.gravityScale = 0f;
-        }
+        if (rb != null) rb.gravityScale = 0f;
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        if (rb != null && !IsServer) rb.bodyType = RigidbodyType2D.Kinematic;
     }
 
     private void FixedUpdate()
     {
-        // W sieci ruchem przeciwników zarządza wyłącznie Host/Serwer
         if (IsSpawned && !IsServer) return;
-
-        FindClosestPlayer();
-
+        target = FindClosestPlayer(transform.position)?.transform;
         if (target == null)
         {
             if (rb != null) rb.linearVelocity = Vector2.zero;
@@ -31,36 +30,24 @@ public class EnemyMovement : NetworkBehaviour
         }
 
         Vector2 direction = ((Vector2)target.position - (Vector2)transform.position).normalized;
-
-        if (rb != null)
-        {
-            rb.linearVelocity = direction * moveSpeed;
-        }
-        else
-        {
-            transform.position += (Vector3)(direction * moveSpeed * Time.fixedDeltaTime);
-        }
+        if (rb != null) rb.linearVelocity = direction * moveSpeed;
+        else transform.position += (Vector3)(direction * moveSpeed * Time.fixedDeltaTime);
     }
 
-    private void FindClosestPlayer()
+    public static PlayerMovement FindClosestPlayer(Vector2 position)
     {
-        PlayerMovement[] players = FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None);
-
-        Transform closest = null;
-        float minDistance = Mathf.Infinity;
-
-        foreach (PlayerMovement player in players)
+        PlayerMovement closest = null;
+        float minimumDistanceSquared = float.PositiveInfinity;
+        foreach (PlayerMovement player in PlayerMovement.Players)
         {
-            if (player == null) continue;
-
-            float dist = Vector2.Distance(transform.position, player.transform.position);
-            if (dist < minDistance)
+            if (player == null || !player.enabled || !player.IsAlive) continue;
+            float distanceSquared = ((Vector2)player.transform.position - position).sqrMagnitude;
+            if (distanceSquared < minimumDistanceSquared)
             {
-                minDistance = dist;
-                closest = player.transform;
+                minimumDistanceSquared = distanceSquared;
+                closest = player;
             }
         }
-
-        target = closest;
+        return closest;
     }
 }

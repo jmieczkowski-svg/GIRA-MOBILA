@@ -8,7 +8,8 @@ public class EnemyBullet : NetworkBehaviour
 
     private void Start()
     {
-        if (!IsSpawned) Destroy(gameObject, lifeTime);
+        bool networkActive = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening;
+        if (!networkActive) Destroy(gameObject, lifeTime);
     }
 
     public override void OnNetworkSpawn()
@@ -24,7 +25,7 @@ public class EnemyBullet : NetworkBehaviour
         if (IsSpawned && !IsServer) return;
 
         // Przeciwnicy mają EnemyHealth, a gracze Health – pocisk trafi tylko gracza
-        Health player = collision.GetComponent<Health>();
+        Health player = collision.GetComponentInParent<Health>();
         if (player != null)
         {
             player.TakeDamage(damage);

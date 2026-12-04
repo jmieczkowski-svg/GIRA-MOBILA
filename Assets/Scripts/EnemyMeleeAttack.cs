@@ -9,7 +9,7 @@ public class EnemyMeleeAttack : NetworkBehaviour
     {
         if (IsSpawned && !IsServer) return;
 
-        Health player = collision.gameObject.GetComponent<Health>();
+        Health player = collision.gameObject.GetComponentInParent<Health>();
         if (player != null)
         {
             player.TakeDamage(damage);

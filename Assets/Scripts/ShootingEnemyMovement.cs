@@ -1,33 +1,23 @@
+using Unity.Netcode;
 using UnityEngine;
 
-public class ShootingEnemyMovement : MonoBehaviour
+public class ShootingEnemyMovement : NetworkBehaviour
 {
     public Transform target;
-    public float moveSpeed = 1.5f;
-    public float stopDistance = 4f;
+    [Min(0.1f)] public float moveSpeed = 1.5f;
+    [Min(0f)] public float stopDistance = 4f;
 
-    void Update()
+    private void FixedUpdate()
     {
-        if (target == null)
-            return;
+        if (IsSpawned && !IsServer) return;
+        PlayerMovement player = EnemyMovement.FindClosestPlayer(transform.position);
+        target = player != null ? player.transform : null;
+        if (target == null) return;
 
-        float distance = Vector2.Distance(transform.position, target.position);
-
-        if (distance > stopDistance)
-        {
-            transform.position = Vector2.MoveTowards(
-                transform.position,
-                target.position,
-                moveSpeed * Time.deltaTime
-            );
-        }
-        else
-        {
-            transform.position = Vector2.MoveTowards(
-                transform.position,
-                target.position,
-                -moveSpeed * Time.deltaTime
-            );
-        }
+        Vector2 offset = (Vector2)target.position - (Vector2)transform.position;
+        float distance = offset.magnitude;
+        if (distance < .001f) return;
+        float direction = distance > stopDistance ? 1f : -1f;
+        transform.position += (Vector3)(offset / distance * direction * moveSpeed * Time.fixedDeltaTime);
     }
 }

@@ -21,7 +21,7 @@ public class ScoreUI : MonoBehaviour
             foreach (PlayerMovement p in players)
             {
                 // IsOwner sprawdza, czy ta konkretna postać należy do naszego komputera/telefonu
-                if (p.IsOwner)
+                if (!p.IsSpawned || p.IsOwner)
                 {
                     localPlayer = p;
                     break;
@@ -32,8 +32,8 @@ public class ScoreUI : MonoBehaviour
             if (localPlayer == null) return;
         }
 
-        // 2. Jeśli postać istnieje, aktualizuj wynik
-        // UWAGA: PlayerMovement musi posiadać publiczną zmienną np. "public int score = 0;"
-        scoreText.text = "Player 1: " + localPlayer.score;
+        // 2. The score component replicates from server to every connected player.
+        PlayerScore score = localPlayer.GetComponent<PlayerScore>();
+        if (score != null && scoreText != null) scoreText.text = "Player 1: " + score.score;
     }
 }

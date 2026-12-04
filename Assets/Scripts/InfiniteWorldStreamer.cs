@@ -17,6 +17,7 @@ public sealed class InfiniteWorldStreamer : MonoBehaviour
     [SerializeField, Min(0)] private int minimumPropsPerChunk = 2;
     [SerializeField, Min(0)] private int maximumPropsPerChunk = 4;
     [SerializeField, Min(0f)] private float playerSafeRadius = 3f;
+    [SerializeField, Min(0f)] private float minimumPropSpacing = 3f;
     [SerializeField] private int worldSeed = 27491;
 
     private sealed class ChunkSlot
@@ -45,20 +46,18 @@ public sealed class InfiniteWorldStreamer : MonoBehaviour
     private float nextPlayerScanTime;
     private bool originalGroundEnabled;
     private bool originalDecorationsActive;
+    private Sprite generatedGroundSprite;
+    private Texture2D generatedGroundTexture;
+    private readonly HashSet<GameObject> invalidPropPrefabs = new HashSet<GameObject>();
+    private readonly HashSet<GameObject> reportedInvalidPropPrefabs = new HashSet<GameObject>();
+    [SerializeField] private Color flatGroundColor = new Color32(49, 43, 59, 255);
 
     private void Update()
     {
-        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-        {
-            StopStreaming();
-            player = null;
-            return;
-        }
-
         if (player == null && Time.unscaledTime >= nextPlayerScanTime)
         {
             nextPlayerScanTime = Time.unscaledTime + .5f;
-            FindOfflinePlayer();
+            FindLocalPlayer();
         }
 
         if (player == null)
@@ -71,24 +70,27 @@ public sealed class InfiniteWorldStreamer : MonoBehaviour
         UpdateChunkWindow();
     }
 
-    private void FindOfflinePlayer()
+    private void FindLocalPlayer()
     {
-        PlayerMovement[] players = FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None);
-        foreach (PlayerMovement candidate in players)
-        {
-            if (candidate.IsSpawned) continue;
-            player = candidate.transform;
-            return;
-        }
+        PlayerMovement candidate = PlayerMovement.FindLocalPlayer();
+        if (candidate != null) player = candidate.transform;
     }
 
     private bool StartStreaming()
     {
-        if (groundTemplate == null || groundTemplate.sprite == null || environmentPrefabs == null || environmentPrefabs.Length == 0)
+        if (groundTemplate == null || environmentPrefabs == null || environmentPrefabs.Length == 0)
             return false;
+
+        if (groundTemplate.sprite == null) CreateFallbackGround();
+        if (groundTemplate.sprite == null) return false;
 
         originalGroundEnabled = groundTemplate.enabled;
         originalDecorationsActive = staticEnvironmentRoot != null && staticEnvironmentRoot.activeSelf;
+        if (generatedGroundSprite != null)
+        {
+            groundTemplate.drawMode = SpriteDrawMode.Simple;
+            groundTemplate.transform.localScale = new Vector3(chunkSize.x, chunkSize.y, 1f);
+        }
         groundTemplate.enabled = false;
         if (staticEnvironmentRoot != null) staticEnvironmentRoot.SetActive(false);
 
@@ -109,10 +111,34 @@ public sealed class InfiniteWorldStreamer : MonoBehaviour
         if (streamedRoot != null) Destroy(streamedRoot.gameObject);
         streamedRoot = null;
         propPools.Clear();
+        invalidPropPrefabs.Clear();
+        reportedInvalidPropPrefabs.Clear();
         if (groundTemplate != null) groundTemplate.enabled = originalGroundEnabled;
         if (staticEnvironmentRoot != null) staticEnvironmentRoot.SetActive(originalDecorationsActive);
         streaming = false;
         hasCenter = false;
+    }
+
+    private void CreateFallbackGround()
+    {
+        const int textureSize = 1;
+        generatedGroundTexture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, false)
+        {
+            name = "GeneratedDarkGroundTile",
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Repeat,
+            hideFlags = HideFlags.DontSave
+        };
+
+        // A single white texel lets the scene's SpriteRenderer tint define one
+        // seamless flat ground color across every streamed chunk.
+        generatedGroundTexture.SetPixel(0, 0, Color.white);
+        generatedGroundTexture.Apply(false, true);
+        generatedGroundSprite = Sprite.Create(generatedGroundTexture,
+            new Rect(0, 0, textureSize, textureSize), new Vector2(.5f, .5f), textureSize);
+        generatedGroundSprite.name = "GeneratedDarkGroundTile";
+        generatedGroundSprite.hideFlags = HideFlags.DontSave;
+        groundTemplate.sprite = generatedGroundSprite;
     }
 
     private void UpdateChunkWindow()
@@ -180,12 +206,15 @@ public sealed class InfiniteWorldStreamer : MonoBehaviour
         tile.transform.SetParent(streamedRoot, false);
         SpriteRenderer renderer = tile.AddComponent<SpriteRenderer>();
         renderer.sprite = groundTemplate.sprite;
-        renderer.color = groundTemplate.color;
+        renderer.color = generatedGroundSprite != null ? flatGroundColor : groundTemplate.color;
         renderer.sharedMaterial = groundTemplate.sharedMaterial;
         renderer.sortingLayerID = groundTemplate.sortingLayerID;
         renderer.sortingOrder = groundTemplate.sortingOrder;
-        renderer.drawMode = SpriteDrawMode.Simple;
-        tile.transform.localScale = new Vector3(chunkSize.x, chunkSize.y, 1f);
+        renderer.drawMode = generatedGroundSprite != null ? SpriteDrawMode.Simple : SpriteDrawMode.Tiled;
+        if (generatedGroundSprite != null)
+            tile.transform.localScale = new Vector3(chunkSize.x, chunkSize.y, 1f);
+        else
+            renderer.size = chunkSize;
         return tile;
     }
 
@@ -200,36 +229,66 @@ public sealed class InfiniteWorldStreamer : MonoBehaviour
         int min = Mathf.Max(0, minimumPropsPerChunk);
         int max = Mathf.Max(min, maximumPropsPerChunk);
         int count = random.Next(min, max + 1);
-        float padding = 1f;
-
-        for (int i = 0; i < count; i++)
+        const int columns = 3;
+        const int rows = 2;
+        List<int> cells = new List<int>(columns * rows);
+        for (int i = 0; i < columns * rows; i++) cells.Add(i);
+        for (int i = cells.Count - 1; i > 0; i--)
         {
+            int swapIndex = random.Next(i + 1);
+            (cells[i], cells[swapIndex]) = (cells[swapIndex], cells[i]);
+        }
+
+        float cellWidth = chunkSize.x / columns;
+        float cellHeight = chunkSize.y / rows;
+        int placed = 0;
+        for (int i = 0; i < cells.Count && placed < count; i++)
+        {
+            int column = cells[i] % columns;
+            int row = cells[i] / columns;
             GameObject prefab = environmentPrefabs[random.Next(environmentPrefabs.Length)];
-            if (prefab == null) continue;
+            if (prefab == null || invalidPropPrefabs.Contains(prefab)) continue;
 
             Vector3 position = Vector3.zero;
             bool foundPosition = false;
-            for (int attempt = 0; attempt < 8; attempt++)
+            for (int attempt = 0; attempt < 10; attempt++)
             {
-                float x = coordinate.x * chunkSize.x + (float)random.NextDouble() * (chunkSize.x - padding * 2f)
-                    - chunkSize.x * .5f + padding;
-                float y = coordinate.y * chunkSize.y + (float)random.NextDouble() * (chunkSize.y - padding * 2f)
-                    - chunkSize.y * .5f + padding;
+                float jitterX = ((float)random.NextDouble() - .5f) * cellWidth * .5f;
+                float jitterY = ((float)random.NextDouble() - .5f) * cellHeight * .5f;
+                float x = coordinate.x * chunkSize.x - chunkSize.x * .5f + (column + .5f) * cellWidth + jitterX;
+                float y = coordinate.y * chunkSize.y - chunkSize.y * .5f + (row + .5f) * cellHeight + jitterY;
                 position = new Vector3(x, y, 0f);
-                bool clear = coordinate != Vector2Int.zero || Vector2.Distance(position, player.position) >= playerSafeRadius;
-                if (clear)
+                // Keep the spawn area deterministic on every peer; both players begin near world origin.
+                bool clear = coordinate != Vector2Int.zero || Vector2.Distance(position, Vector3.zero) >= playerSafeRadius;
+                for (int propIndex = 0; clear && propIndex < slot.props.Count; propIndex++)
                 {
-                    foundPosition = true;
-                    break;
+                    Vector3 other = slot.props[propIndex].instance.transform.position;
+                    if (Vector2.Distance(position, other) < minimumPropSpacing) clear = false;
                 }
+                if (!clear) continue;
+                foundPosition = true;
+                break;
             }
             if (!foundPosition) continue;
 
-            GameObject instance = GetProp(prefab);
+            GameObject instance;
+            try
+            {
+                instance = GetProp(prefab);
+            }
+            catch (System.InvalidCastException)
+            {
+                invalidPropPrefabs.Add(prefab);
+                if (reportedInvalidPropPrefabs.Add(prefab))
+                    Debug.LogError($"Environment prefab '{prefab.name}' could not be instantiated and will be skipped. Re-save or replace this prefab asset.", prefab);
+                continue;
+            }
+            if (instance == null) continue;
             instance.transform.SetParent(streamedRoot, true);
             instance.transform.position = position;
             instance.SetActive(true);
             slot.props.Add(new PooledProp { prefab = prefab, instance = instance });
+            placed++;
         }
     }
 
@@ -274,5 +333,11 @@ public sealed class InfiniteWorldStreamer : MonoBehaviour
     private void OnDisable()
     {
         StopStreaming();
+    }
+
+    private void OnDestroy()
+    {
+        if (generatedGroundSprite != null) Destroy(generatedGroundSprite);
+        if (generatedGroundTexture != null) Destroy(generatedGroundTexture);
     }
 }

@@ -3,99 +3,88 @@ using UnityEngine;
 
 public class Health : NetworkBehaviour
 {
-    public int maxHealth = 5;
-    public float invulnerabilityTime = 0.8f; // Ochrona przed utratą całego HP w 1 sekundę
+    [Min(1)] public int maxHealth = 5;
+    [Min(0f)] public float invulnerabilityTime = .8f;
 
-    public NetworkVariable<int> currentHealth = new NetworkVariable<int>(
-        5,
-        NetworkVariableReadPermission.Everyone,
-        NetworkVariableWritePermission.Server
-    );
+    public readonly NetworkVariable<int> currentHealth = new NetworkVariable<int>(5,
+        NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
     private float lastDamageTime = -10f;
-    private bool isDead = false;
+    private bool isDead;
+    private bool subscribed;
 
     private void Start()
     {
-        if (!IsSpawned)
-        {
-            currentHealth.Value = maxHealth;
-        }
+        if (!IsSpawned) currentHealth.Value = maxHealth;
     }
 
     public override void OnNetworkSpawn()
     {
-        if (IsServer)
-        {
-            currentHealth.Value = maxHealth;
-        }
-
+        if (IsServer) currentHealth.Value = maxHealth;
         currentHealth.OnValueChanged += OnHealthChanged;
+        subscribed = true;
+        if (currentHealth.Value <= 0) HandleDeath();
     }
 
     public override void OnNetworkDespawn()
     {
-        currentHealth.OnValueChanged -= OnHealthChanged;
+        if (subscribed) currentHealth.OnValueChanged -= OnHealthChanged;
+        subscribed = false;
     }
 
     public void TakeDamage(int damage)
     {
-        // Obrażenia nalicza wyłącznie serwer/host
-        if (IsSpawned && !IsServer) return;
-        if (isDead) return;
-
-        // Krótki cooldown między trafieniami
+        if (damage <= 0 || isDead || (IsSpawned && !IsServer)) return;
         if (Time.time - lastDamageTime < invulnerabilityTime) return;
         lastDamageTime = Time.time;
-
         currentHealth.Value = Mathf.Max(0, currentHealth.Value - damage);
-        if (!IsSpawned && currentHealth.Value <= 0)
-        {
-            HandleGameOver();
-        }
+        if (!IsSpawned && currentHealth.Value == 0) HandleDeath();
+    }
+
+    public void ResetHealth()
+    {
+        if (IsSpawned && !IsServer) return;
+        isDead = false;
+        lastDamageTime = -10f;
+        currentHealth.Value = Mathf.Max(1, maxHealth);
+        EnableCombat(true);
     }
 
     private void OnHealthChanged(int oldHealth, int newHealth)
     {
-        Debug.Log($"HP gracza: {newHealth}/{maxHealth}");
-
-        if (newHealth <= 0 && !isDead)
+        if (newHealth > 0 && isDead)
         {
-            HandleGameOver();
+            isDead = false;
+            EnableCombat(true);
         }
+        if (newHealth <= 0 && !isDead) HandleDeath();
     }
 
-    private void HandleGameOver()
+    private void HandleDeath()
     {
+        if (isDead) return;
         isDead = true;
-
-        // Zatrzymaj ruch postaci
-        PlayerMovement movement = GetComponent<PlayerMovement>();
-        if (movement != null) movement.enabled = false;
-
-        Rigidbody2D rb = GetComponent<Rigidbody2D>();
-        if (rb != null) rb.linearVelocity = Vector2.zero;
+        EnableCombat(false);
 
         if (!IsSpawned)
         {
-            GameUIFlow offlineUi = FindFirstObjectByType<GameUIFlow>();
-            if (offlineUi != null) offlineUi.ShowResultsScreen();
-            return;
+            GameUIFlow ui = FindFirstObjectByType<GameUIFlow>();
+            if (ui != null) ui.ShowResultsScreen();
         }
-
-        // Pokaż panel Game Over tylko temu graczowi, który zginął
-        if (IsOwner)
+        else if (IsOwner)
         {
-            Debug.Log("GAME OVER!");
-            Canvas canvas = FindFirstObjectByType<Canvas>();
-            if (canvas != null)
-            {
-                Transform gameOverPanel = canvas.transform.Find("GameOverPanel");
-                if (gameOverPanel != null)
-                {
-                    gameOverPanel.gameObject.SetActive(true);
-                }
-            }
+            GameUIFlow ui = FindFirstObjectByType<GameUIFlow>();
+            if (ui != null) ui.ShowEliminatedMessage();
         }
+    }
+
+    private void EnableCombat(bool enabled)
+    {
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        if (movement != null) movement.enabled = enabled;
+        PlayerAttack attack = GetComponent<PlayerAttack>();
+        if (attack != null) attack.enabled = enabled;
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        if (rb != null && !enabled) rb.linearVelocity = Vector2.zero;
     }
 }

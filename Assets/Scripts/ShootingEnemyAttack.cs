@@ -14,9 +14,7 @@ public class ShootingEnemyAttack : NetworkBehaviour
 
     void Update()
     {
-        bool networkSessionActive = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening;
-        // W sieci strzela wyłącznie Host/Serwer; w trybie offline przeciwnik działa lokalnie.
-        if (networkSessionActive && IsSpawned && !IsServer) return;
+        if (IsSpawned && !IsServer) return;
         if (bulletPrefab == null) return;
 
         FindClosestPlayer();
@@ -51,8 +49,14 @@ public class ShootingEnemyAttack : NetworkBehaviour
         // Wysłanie pocisku przez sieć do wszystkich graczy
         NetworkObject netObj = bullet.GetComponent<NetworkObject>();
         bool networkSessionActive = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening;
-        if (networkSessionActive && netObj != null)
+        if (IsSpawned)
         {
+            if (netObj == null)
+            {
+                Debug.LogError("Enemy bullet prefab needs a NetworkObject component.", bullet);
+                Destroy(bullet);
+                return;
+            }
             netObj.Spawn();
         }
 
@@ -66,23 +70,7 @@ public class ShootingEnemyAttack : NetworkBehaviour
 
     void FindClosestPlayer()
     {
-        PlayerMovement[] players = FindObjectsByType<PlayerMovement>(FindObjectsSortMode.None);
-        Transform closest = null;
-        float minDistance = Mathf.Infinity;
-
-        foreach (PlayerMovement player in players)
-        {
-            // Pomijaj graczy, którzy mają już Game Over (wyłączony PlayerMovement)
-            if (player == null || !player.enabled) continue;
-
-            float dist = Vector2.Distance(transform.position, player.transform.position);
-            if (dist < minDistance)
-            {
-                minDistance = dist;
-                closest = player.transform;
-            }
-        }
-
-        target = closest;
+        PlayerMovement closest = EnemyMovement.FindClosestPlayer(transform.position);
+        target = closest != null ? closest.transform : null;
     }
 }
